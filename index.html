@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teclado Mágico</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #87CEEB;
+            transition: background-color 0.3s ease;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+
+        #contenedor-letra {
+            font-size: 40vw;
+            font-weight: bold;
+            color: white;
+            text-shadow: 4px 4px 10px rgba(0, 0, 0, 0.3);
+            text-transform: uppercase;
+            user-select: none;
+            animation: pop 0.2s ease-in-out;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        #mensaje-inicial {
+            position: absolute;
+            top: 20px;
+            color: white;
+            font-size: 24px;
+            background: rgba(0,0,0,0.5);
+            padding: 10px 20px;
+            border-radius: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="mensaje-inicial">Presiona cualquier tecla o flecha para comenzar</div>
+    <div id="contenedor-letra">?</div>
+
+    <script>
+        const colores = [
+            '#FF5733', '#33FF57', '#3357FF', '#FF33A8', 
+            '#FFD133', '#33FFF5', '#9D33FF', '#FF3333'
+        ];
+
+        const contenedorLetra = document.getElementById('contenedor-letra');
+        const mensajeInicial = document.getElementById('mensaje-inicial');
+
+        // Mapeo para teclas especiales (flechas y espacio)
+        const teclasEspeciales = {
+            ' ': { simbolo: '😊', palabra: 'feliz' },
+            'ArrowUp': { simbolo: '⬆️', palabra: 'arriba' },
+            'ArrowDown': { simbolo: '⬇️', palabra: 'abajo' },
+            'ArrowLeft': { simbolo: '⬅️', palabra: 'izquierda' },
+            'ArrowRight': { simbolo: '➡️', palabra: 'derecha' }
+        };
+
+        function reproducirSonidoAgradable() {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+            
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.5);
+            
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function pronunciarLetra(texto) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); 
+                const mensaje = new SpeechSynthesisUtterance(texto);
+                mensaje.lang = 'es-ES';
+                mensaje.rate = 0.9;
+                mensaje.pitch = 1.1;
+                window.speechSynthesis.speak(mensaje);
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            // Prevenir que las flechas o el espacio muevan la página (scroll)
+            if(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(event.code) > -1) {
+                event.preventDefault();
+            }
+
+            if (mensajeInicial.style.display !== 'none') {
+                mensajeInicial.style.display = 'none';
+            }
+
+            let simboloAMostrar = event.key;
+            let palabraADecir = event.key;
+
+            // Verificar si es una tecla especial (flechas o espacio)
+            if (teclasEspeciales[event.key]) {
+                simboloAMostrar = teclasEspeciales[event.key].simbolo;
+                palabraADecir = teclasEspeciales[event.key].palabra;
+            } else if (event.key.length > 1) {
+                // Ignorar otras teclas de control (Shift, Ctrl, Enter, etc.)
+                return;
+            }
+
+            // 1. Cambiar visual
+            contenedorLetra.innerText = simboloAMostrar;
+            
+            contenedorLetra.style.animation = 'none';
+            contenedorLetra.offsetHeight; 
+            contenedorLetra.style.animation = 'pop 0.3s ease-in-out';
+
+            // 2. Cambiar color
+            const colorAleatorio = colores[Math.floor(Math.random() * colores.length)];
+            document.body.style.backgroundColor = colorAleatorio;
+
+            // 3. Reproducir estímulos
+            reproducirSonidoAgradable();
+            pronunciarLetra(palabraADecir);
+        });
+    </script>
+</body>
+</html>
